@@ -3,14 +3,16 @@
 App web "Hola Mundo" en Python (Flask), empaquetada con Docker y publicada en Docker Hub.
 
 - **Imagen en Docker Hub:** https://hub.docker.com/r/mrdev21/hola-mundo-devops
+- **App en producción:** https://hola-mundo-devops-7fwl.onrender.com
 - **Autor:** Brayan Manuel Beltre Pérez · 2021-1634 · ITLA
 
 ## Ciclo DevOps (CI/CD con GitHub Actions)
 
 ```
 git push → GitHub Actions
-   ├─ Job 1: docker build → prueba del contenedor → docker push → Docker Hub
-   └─ Job 2: API de Render → despliegue de la nueva imagen → verificación en producción
+   ├─ Job 1: instalar dependencias → pruebas unitarias (pytest)
+   ├─ Job 2: docker build → prueba del contenedor → docker push → Docker Hub
+   └─ Job 3: API de Render → despliegue de la nueva imagen → verificación en producción
 ```
 
 | Secret / variable | Dónde se usa |
@@ -47,4 +49,11 @@ docker run -d -p 5000:5000 --name hola mrdev21/hola-mundo-devops:latest
 curl http://localhost:5000/health
 docker login -u mrdev21          # pide un Access Token de Docker Hub
 docker push mrdev21/hola-mundo-devops:latest
+```
+
+## Pruebas unitarias
+
+```bash
+pip install -r app/requirements.txt -r requirements-dev.txt
+python -m pytest -v tests
 ```
