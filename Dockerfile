@@ -14,9 +14,11 @@ COPY app/ .
 RUN useradd --create-home appuser
 USER appuser
 
-ENV APP_VERSION=1.0.0
+ENV APP_VERSION=1.1.0
+# Render asigna el puerto en la variable PORT; en local se usa 5000
+ENV PORT=5000
 EXPOSE 5000
 
-HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" || exit 1
+HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/health')" || exit 1
 
 CMD ["python", "app.py"]

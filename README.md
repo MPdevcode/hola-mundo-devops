@@ -5,11 +5,19 @@ App web "Hola Mundo" en Python (Flask), empaquetada con Docker y publicada en Do
 - **Imagen en Docker Hub:** https://hub.docker.com/r/mrdev21/hola-mundo-devops
 - **Autor:** Brayan Manuel Beltre Pérez · 2021-1634 · ITLA
 
-## Ciclo DevOps
+## Ciclo DevOps (CI/CD con GitHub Actions)
 
 ```
-Código (app/) → git push → GitHub Actions → docker build → prueba del contenedor → docker push → Docker Hub
+git push → GitHub Actions
+   ├─ Job 1: docker build → prueba del contenedor → docker push → Docker Hub
+   └─ Job 2: API de Render → despliegue de la nueva imagen → verificación en producción
 ```
+
+| Secret / variable | Dónde se usa |
+|---|---|
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Login y push a Docker Hub |
+| `RENDER_API_KEY`, `RENDER_SERVICE_ID` | Despliegue automático en Render |
+| `RENDER_URL` (variable) | Verificación de la app en producción |
 
 ## Estructura
 

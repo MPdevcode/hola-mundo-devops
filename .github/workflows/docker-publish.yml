@@ -1,4 +1,4 @@
-name: Build y publicar en Docker Hub
+name: CI/CD - Docker Hub y Render
 
 on:
   push:
@@ -10,6 +10,7 @@ env:
 
 jobs:
   build-push:
+    name: Construir y subir imagen a Docker Hub
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el código
@@ -34,3 +35,46 @@ jobs:
         run: |
           docker push $IMAGE:latest
           docker push $IMAGE:${GITHUB_SHA::7}
+
+  deploy:
+    name: Desplegar en producción (Render)
+    needs: build-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Iniciar el despliegue en Render
+        id: deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          RESPUESTA=$(curl -sS -f -X POST \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            -d "{\"imageUrl\": \"docker.io/$IMAGE:${GITHUB_SHA::7}\"}" \
+            "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys")
+          echo "$RESPUESTA"
+          echo "id=$(echo "$RESPUESTA" | jq -r .id)" >> "$GITHUB_OUTPUT"
+
+      - name: Esperar a que el despliegue termine
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          for i in $(seq 1 40); do
+            ESTADO=$(curl -sS -H "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys/${{ steps.deploy.outputs.id }}" | jq -r .status)
+            echo "Estado del despliegue: $ESTADO"
+            case "$ESTADO" in
+              live) exit 0 ;;
+              build_failed|update_failed|canceled|deactivated) exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "El despliegue tardó demasiado"; exit 1
+
+      - name: Verificar la app en producción
+        if: ${{ vars.RENDER_URL != '' }}
+        run: |
+          curl -fs "${{ vars.RENDER_URL }}/health"
+          curl -fs "${{ vars.RENDER_URL }}/" | grep "Hola Mundo"
