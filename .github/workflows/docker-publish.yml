@@ -80,6 +80,18 @@ jobs:
 
       - name: Verificar la app en producción
         if: ${{ vars.RENDER_URL != '' }}
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
         run: |
-          curl -fs "${{ vars.RENDER_URL }}/health"
-          curl -fs "${{ vars.RENDER_URL }}/" | grep "Hola Mundo"
+          # Limpiar espacios, saltos de línea y la barra final; agregar https:// si falta
+          URL=$(echo "$RENDER_URL" | tr -d '[:space:]' | sed 's#/*$##')
+          case "$URL" in http*) ;; *) URL="https://$URL" ;; esac
+          echo "Verificando $URL"
+          # El plan gratis de Render puede tardar en despertar: reintentar
+          for i in $(seq 1 10); do
+            curl -fsS "$URL/health" && break
+            echo "Intento $i sin respuesta, reintentando..."; sleep 15
+          done
+          curl -fsS "$URL/health"
+          curl -fsS "$URL/" | grep "Hola Mundo"
+          echo "La app responde correctamente en producción: $URL"
