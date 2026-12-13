@@ -1,0 +1,36 @@
+name: Build y publicar en Docker Hub
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  IMAGE: mrdev21/hola-mundo-devops
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Iniciar sesión en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir la imagen
+        run: docker build -t $IMAGE:latest -t $IMAGE:${GITHUB_SHA::7} .
+
+      - name: Probar el contenedor
+        run: |
+          docker run -d --name prueba -p 5000:5000 $IMAGE:latest
+          for i in $(seq 1 15); do curl -fs http://localhost:5000/health && break; sleep 2; done
+          curl -fs http://localhost:5000/ | grep "Hola Mundo"
+
+      - name: Subir la imagen a Docker Hub
+        run: |
+          docker push $IMAGE:latest
+          docker push $IMAGE:${GITHUB_SHA::7}
